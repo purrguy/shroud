@@ -69,7 +69,7 @@ The **Hidden Info** tab shows:
 - what remains after sanitizing (“After cleaning”, with kept items such as JFIF/ICC/Adobe),
 - a read-only safety-check preview (pixel hash, dimensions, ICC/orientation, or video preview note).
 
-![Photo Info](docs/photo-info.png)
+![Hidden Info — before and after cleaning](docs/photo-info.png)
 
 The Settings tab also has a mirrored **Auto Protect on/off** switch with a clear ON/OFF badge, synced with the Start toggle.
 
