@@ -13,85 +13,100 @@
         <div class="mark">S</div>
         <div>
           <strong>shroud</strong>
-          <span>metadata out. pixels intact.</span>
+          <span>clean photos &amp; videos</span>
         </div>
       </div>
 
       <nav class="nav" aria-label="Sections">
-        <button class="nav-item active" data-tab="dashboard" type="button">Dashboard</button>
-        <button class="nav-item" data-tab="queue" type="button">Queue <span id="queue-count" class="pill">0</span></button>
-        <button class="nav-item" data-tab="photo" type="button">Photo Info</button>
-        <button class="nav-item" data-tab="verification" type="button">Verification</button>
+        <button class="nav-item active" data-tab="dashboard" type="button">Start</button>
+        <button class="nav-item" data-tab="queue" type="button">Files <span id="queue-count" class="pill">0</span></button>
+        <button class="nav-item" data-tab="photo" type="button">Hidden Info</button>
+        <button class="nav-item" data-tab="verification" type="button">Results</button>
         <button class="nav-item" data-tab="settings" type="button">Settings</button>
       </nav>
 
       <div class="sidebar-foot">
         <span class="dot"></span>
-        <span>offline · no telemetry</span>
+        <span>runs offline on this computer</span>
       </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
         <div>
-          <h1 id="page-title">Dashboard</h1>
-          <p id="page-subtitle">Strip container metadata without touching a single pixel.</p>
+          <h1 id="page-title">Start</h1>
+          <p id="page-subtitle">Remove hidden information from photos and videos without changing how they look.</p>
         </div>
-        <div class="badge">v0.1 · local only</div>
+        <div class="badge">private · offline</div>
       </header>
 
       <section id="tab-dashboard" class="tab active">
+        <div class="steps">
+          <div class="step">
+            <strong>1. Find files</strong>
+            <span>Paste a file or folder path below and click <b>Find files</b>.</span>
+          </div>
+          <div class="step">
+            <strong>2. Clean them</strong>
+            <span>Open <b>Files</b>, then click <b>Clean these files</b>. Your photo looks the same after.</span>
+          </div>
+          <div class="step">
+            <strong>3. Or do it automatically</strong>
+            <span>Turn on <b>Auto Protect</b> and new files in a folder get cleaned automatically.</span>
+          </div>
+        </div>
+
         <div class="card dropzone" id="dropzone">
           <div class="drop-icon">↓</div>
-          <h2>Choose a file or folder</h2>
-          <p>Drop files here, or paste a path below. Supported: JPEG, PNG, WebP, HEIC, MP4, MOV, MKV, WebM.</p>
+          <h2>Clean a photo or folder</h2>
+          <p>Shroud removes hidden info like GPS location, device name, comments and dates. It does <b>not</b> change how your photo looks.</p>
           <div class="row">
-            <input id="path-input" type="text" placeholder="/home/you/Pictures or C:\Users\you\Pictures" autocomplete="off" />
-            <button id="scan-btn" class="btn primary" type="button">Scan</button>
+            <input id="path-input" type="text" placeholder="Example: /mnt/windows/Users/mixa2/Pictures/Screenshots" autocomplete="off" />
+            <button id="scan-btn" class="btn primary" type="button">Find files</button>
           </div>
-          <p id="scan-note" class="note"></p>
+          <p id="scan-note" class="note">You can also drag files here.</p>
         </div>
 
         <div class="card auto-card" id="auto-protect-card">
           <div class="card-head">
             <div>
               <h2>Auto Protect</h2>
-              <p class="muted">Watch folders and sanitize new media automatically. Off by default — turn it on manually.</p>
+              <p class="muted">Automatically clean new screenshots or files in folders you choose. It never starts by itself — turn it on manually.</p>
             </div>
             <span id="auto-status" class="tag">OFF</span>
           </div>
           <div class="row compact">
-            <input id="auto-folders" type="text" placeholder="Folders to watch, comma separated" autocomplete="off" />
-            <label class="check inline">Every
+            <input id="auto-folders" type="text" placeholder="Folder to watch (example: /mnt/windows/Users/mixa2/Pictures/Screenshots)" autocomplete="off" />
+            <label class="check inline">Check every
               <input id="auto-interval" type="number" min="2" value="30" class="num" />
               sec
             </label>
             <button id="auto-toggle" class="btn ghost" type="button">Turn on Auto Protect</button>
           </div>
-          <p id="auto-note" class="note">Only new or changed files added after you turn this on are processed automatically.</p>
+          <p id="auto-note" class="note">Off right now. Files already in the folder are left alone — only new files are cleaned after you turn it on.</p>
         </div>
 
         <div class="stats">
           <div class="stat-card">
-            <span>Files in queue</span>
+            <span>Files found</span>
             <strong id="stat-files">0</strong>
           </div>
           <div class="stat-card">
-            <span>Last operation</span>
-            <strong id="stat-last">idle</strong>
+            <span>Last action</span>
+            <strong id="stat-last">nothing yet</strong>
           </div>
           <div class="stat-card">
-            <span>Last verified</span>
+            <span>Last check</span>
             <strong id="stat-verified">—</strong>
           </div>
         </div>
 
         <div class="card">
           <div class="card-head">
-            <h2>Recent report</h2>
-            <button id="refresh-queue" class="btn ghost small" type="button">Clear</button>
+            <h2>What happened last</h2>
+            <button id="refresh-queue" class="btn ghost small" type="button">Clear list</button>
           </div>
-          <div id="recent-list" class="list empty">Nothing scanned yet.</div>
+          <div id="recent-list" class="list empty">Nothing yet. Find files to get started.</div>
         </div>
       </section>
 
@@ -99,15 +114,16 @@
         <div class="card">
           <div class="card-head">
             <div>
-              <h2>Queue</h2>
-              <p class="muted" id="queue-summary">No files queued.</p>
+              <h2>Files to clean</h2>
+              <p class="muted" id="queue-summary">No files yet.</p>
             </div>
             <div class="actions">
-              <label class="check"><input id="opt-dry-run" type="checkbox" /> Dry run</label>
-              <button id="sanitize-btn" class="btn primary" type="button">Sanitize queue</button>
+              <label class="check"><input id="opt-dry-run" type="checkbox" /> Test only (don't change files)</label>
+              <button id="sanitize-btn" class="btn primary" type="button">Clean these files</button>
             </div>
           </div>
-          <div id="queue-list" class="list empty">Scan a file or folder to fill the queue.</div>
+          <p class="note">These files were found by <b>Find files</b>. Nothing has been changed yet.</p>
+          <div id="queue-list" class="list empty">No files yet. Go to Start and find a photo or folder.</div>
         </div>
       </section>
 
@@ -115,30 +131,30 @@
         <div class="card">
           <div class="card-head">
             <div>
-              <h2>Photo info — before &amp; after</h2>
-              <p class="muted">Read-only preview: see what a photo hides and what Shroud would leave behind.</p>
+              <h2>Check what is hidden inside a photo</h2>
+              <p class="muted">This only looks — it never changes the file. See what is inside now and what stays after cleaning.</p>
             </div>
             <span id="photo-status" class="tag">NO FILE</span>
           </div>
           <div class="row compact">
             <input id="photo-input" type="text" placeholder="Path to a photo or video" autocomplete="off" />
-            <button id="photo-inspect-btn" class="btn primary" type="button">Inspect photo</button>
+            <button id="photo-inspect-btn" class="btn primary" type="button">Show hidden info</button>
           </div>
-          <p id="photo-note" class="note">Nothing is modified by inspecting.</p>
+          <p id="photo-note" class="note">Nothing here changes your file.</p>
         </div>
 
         <div id="photo-result" class="hidden">
           <div class="stats">
             <div class="stat-card">
-              <span>Format</span>
+              <span>File type</span>
               <strong id="photo-format">—</strong>
             </div>
             <div class="stat-card">
-              <span>Hidden by Shroud</span>
+              <span>Will be removed</span>
               <strong id="photo-hidden-count">0</strong>
             </div>
             <div class="stat-card">
-              <span>Pixel / stream check</span>
+              <span>Photo safety check</span>
               <strong id="photo-verify">—</strong>
             </div>
           </div>
@@ -146,24 +162,25 @@
           <div class="compare-grid">
             <div class="card compare-card">
               <div class="card-head">
-                <h2>Before</h2>
-                <span class="tag fail">AS FOUND</span>
+                <h2>Before cleaning</h2>
+                <span class="tag fail">PRIVATE DATA</span>
               </div>
-              <p class="muted small">Metadata currently embedded in this file.</p>
+              <p class="muted small">Hidden information inside this file right now:</p>
               <div id="photo-before" class="list"></div>
             </div>
             <div class="card compare-card">
               <div class="card-head">
-                <h2>After Shroud</h2>
+                <h2>After cleaning</h2>
                 <span class="tag ok">CLEAN</span>
               </div>
-              <p class="muted small">What remains after stripping hidden metadata. Pixels stay intact.</p>
+              <p class="muted small">This is all that remains. Your photo stays pixel-for-pixel the same.</p>
               <div id="photo-after" class="list"></div>
             </div>
           </div>
 
           <div class="card">
-            <h2>Verification preview</h2>
+            <h2>Safety check</h2>
+            <p class="muted small">Shroud checks that the picture still looks exactly the same after removing hidden info.</p>
             <div id="photo-checks" class="list"></div>
             <p id="photo-hashes" class="note mono"></p>
           </div>
@@ -174,15 +191,16 @@
         <div class="card">
           <div class="card-head">
             <div>
-              <h2>Verification results</h2>
-              <p class="muted">Every write is checked before it replaces the original.</p>
+              <h2>Results</h2>
+              <p class="muted">Shroud checks every cleaned file before replacing the original. Green means everything passed.</p>
             </div>
-            <button id="verify-single-btn" class="btn ghost small" type="button">Verify path</button>
+            <button id="verify-single-btn" class="btn ghost small" type="button">Check a file</button>
           </div>
           <div class="row compact">
-            <input id="verify-input" type="text" placeholder="Path to verify" autocomplete="off" />
+            <input id="verify-input" type="text" placeholder="Path to a file to check" autocomplete="off" />
           </div>
-          <div id="verification-list" class="list empty">No verification results yet.</div>
+          <p class="note">Checks: pixels unchanged, same width &amp; height, colour profile kept, rotation kept, and for videos: streams and video/audio data unchanged.</p>
+          <div id="verification-list" class="list empty">No results yet. Clean a file and its result will show here.</div>
         </div>
       </section>
 
@@ -191,35 +209,36 @@
           <div class="card-head">
             <div>
               <h2>Auto Protect</h2>
-              <p class="muted">Manual switch — mirrors the Dashboard toggle so you can see whether it is on or off.</p>
+              <p class="muted">This is the same switch as on Start. OFF means Shroud is not watching any folder right now.</p>
             </div>
             <span id="settings-auto-status" class="tag">OFF</span>
           </div>
           <label class="check block">
             <input id="settings-auto-toggle" type="checkbox" />
-            Enable Auto Protect (watch folders and sanitize new/changed media automatically)
+            Auto Protect is ON — clean new files in my watched folders automatically
           </label>
-          <p id="settings-auto-note" class="note">Auto Protect is off. It never starts by itself.</p>
+          <p id="settings-auto-note" class="note">Auto Protect is off. Nothing is being watched.</p>
         </div>
 
         <div class="card">
-          <h2>Sanitize settings</h2>
-          <label class="check block"><input id="opt-backup" type="checkbox" checked /> Keep SHA-256 backup of originals before writing</label>
-          <label class="check block"><input id="opt-randomize" type="checkbox" /> Randomize filesystem dates (logged as fabricated)</label>
-          <label class="check block"><input id="opt-remove-gps" type="checkbox" checked /> Remove GPS/location metadata</label>
-          <label class="check block"><input id="opt-remove-device" type="checkbox" checked /> Remove device/app metadata</label>
-          <label class="field">Exclude patterns (comma separated)
+          <h2>Cleaning options</h2>
+          <label class="check block"><input id="opt-backup" type="checkbox" checked /> Keep a backup of the original file before cleaning (recommended)</label>
+          <label class="check block"><input id="opt-randomize" type="checkbox" /> Change file dates to random dates after cleaning (recorded as fake)</label>
+          <label class="check block"><input id="opt-remove-gps" type="checkbox" checked /> Remove GPS / location info</label>
+          <label class="check block"><input id="opt-remove-device" type="checkbox" checked /> Remove device and app names</label>
+          <label class="field">Folders or files to ignore (separate with commas)
             <input id="opt-excludes" type="text" placeholder="*.thumb.jpg, .git, node_modules" autocomplete="off" />
           </label>
-          <p class="note">Sanitize strips all container metadata by default. Files are written to a temp file, verified, then renamed atomically.</p>
+          <p class="note">Cleaning removes all hidden metadata by default. Shroud writes a temporary copy, checks it, and only then replaces the original.</p>
         </div>
 
         <div class="card">
-          <h2>Restore backup</h2>
+          <h2>Undo a cleaning (restore backup)</h2>
+          <p class="muted small">If you kept backups, paste the backup code shown after cleaning to put the original file back.</p>
           <div class="row compact">
-            <input id="restore-sha" type="text" placeholder="Original SHA-256" autocomplete="off" />
-            <input id="restore-to" type="text" placeholder="Optional destination path" autocomplete="off" />
-            <button id="restore-btn" class="btn ghost" type="button">Restore</button>
+            <input id="restore-sha" type="text" placeholder="Backup code (long SHA-256 text)" autocomplete="off" />
+            <input id="restore-to" type="text" placeholder="Where to restore it (optional)" autocomplete="off" />
+            <button id="restore-btn" class="btn ghost" type="button">Restore original</button>
           </div>
           <p id="restore-note" class="note"></p>
         </div>

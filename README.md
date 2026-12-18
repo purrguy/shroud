@@ -50,20 +50,28 @@ shroud watch ~/Pictures ~/Downloads --backup --interval 30
 
 Exit codes: `0` ok, `1` partial (some files failed), `2` failure, `3` usage error.
 
+### Start / Files / Results (plain-language desktop flow)
+
+The desktop app is intentionally worded for non-technical use:
+- **Start** shows three steps: Find files → Clean them in Files → or turn on Auto Protect. Paste a file/folder path and press **Find files**.
+- **Files** lists what was found; press **Clean these files** (or tick **Test only** to preview with no changes).
+- **Hidden Info** reads one file without modifying it and shows **Before cleaning** vs **After cleaning** metadata, plus a safety check.
+- **Results** lists cleaned files with friendly PASSED/FAILED checks (photo looks identical, same width & height, colours/profile kept, rotation kept, streams/data unchanged for videos).
+
 ### Auto Protect
 
-Auto Protect is **manual/opt-in** — it never starts by itself. In the desktop app, open Dashboard → **Auto Protect**, enter folder path(s) and an interval, then click **Turn on Auto Protect**. Existing files are skipped when it starts; only newly added or changed media is sanitized automatically (with the selected backup/date settings), and results stream into Recent report / Verification. Click the button again to turn it off.
+Auto Protect is **manual/opt-in** — it never starts by itself. In the desktop app, open **Start → Auto Protect**, enter folder path(s) and an interval, then click **Turn on Auto Protect**. Existing files are skipped when it starts; only newly added or changed media is sanitized automatically (with the selected backup/date settings), and results stream into the Start report and Results. Click the button again to turn it off.
 
-### Photo Info (before / after)
+### Hidden Info (before / after)
 
-The desktop app has a **Photo Info** tab that reads a file without modifying it and shows:
-- metadata currently embedded (“Before”, with each strippable item marked **HIDDEN BY SHROUD**),
-- what remains after sanitizing (“After Shroud”, with kept items such as JFIF/ICC/Adobe),
-- a read-only verification preview (pixel hash, dimensions, ICC/orientation, or video preview note).
+The **Hidden Info** tab shows:
+- metadata currently embedded (“Before cleaning”, with each strippable item marked **WILL BE REMOVED**),
+- what remains after sanitizing (“After cleaning”, with kept items such as JFIF/ICC/Adobe),
+- a read-only safety-check preview (pixel hash, dimensions, ICC/orientation, or video preview note).
 
 ![Photo Info](docs/photo-info.png)
 
-The Settings tab also has a mirrored **Auto Protect on/off** switch with a clear ON/OFF badge, synced with the Dashboard toggle.
+The Settings tab also has a mirrored **Auto Protect on/off** switch with a clear ON/OFF badge, synced with the Start toggle.
 
 On Windows the same behavior is available through the CLI watcher (`shroud.exe watch ...`), started manually or via the provided opt-in startup script; nothing installs or runs automatically unless you run that script.
 

@@ -258,6 +258,21 @@ input[type="text"]:focus { border-color: var(--ink); }
   margin: 12px 0;
 }
 
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.step {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+}
+.step strong { display: block; font-size: 13px; margin-bottom: 5px; }
+.step span { color: var(--muted); font-size: 12px; line-height: 1.45; display: block; }
+
 .stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -412,5 +427,5 @@ input[type="number"].num:focus { border-color: var(--ink); }
   .brand span, .sidebar-foot { display: none; }
   .nav { flex-direction: row; }
   .main { padding: 18px; }
-  .stats, .compare-grid { grid-template-columns: 1fr; }
+  .stats, .compare-grid, .steps { grid-template-columns: 1fr; }
 }
