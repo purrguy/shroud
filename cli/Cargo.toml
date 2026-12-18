@@ -1,0 +1,27 @@
+[package]
+name = "shroud-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "shroud"
+path = "src/main.rs"
+
+[features]
+default = ["ffmpeg"]
+ffmpeg = ["shroud-integrity/ffmpeg"]
+
+[dependencies]
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+shroud-common.workspace = true
+shroud-core.workspace = true
+shroud-integrity.workspace = true
+shroud-metadata.workspace = true
+shroud-scanner.workspace = true
+shroud-store.workspace = true
+
+[dev-dependencies]
+image.workspace = true

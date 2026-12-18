@@ -1,0 +1,447 @@
+/* Shroud desktop frontend — vanilla JS, talks to the Tauri Rust backend. */
+
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const invoke = async (cmd, args = {}) => {
+    if (!window.__TAURI__ || !window.__TAURI__.core) {
+      throw new Error("Run this inside the Shroud desktop app.");
+    }
+    return window.__TAURI__.core.invoke(cmd, args);
+  };
+
+  const state = {
+    queue: [],
+    reports: [],
+    excludes: [],
+    lastReport: null,
+    autoProtectEnabled: false,
+  };
+
+  const esc = (value) =>
+    String(value == null ? "" : value)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+
+  function toast(message) {
+    const el = $("toast");
+    el.textContent = message;
+    el.classList.remove("hidden");
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => el.classList.add("hidden"), 3600);
+  }
+
+  function formatBytes(n) {
+    const num = Number(n) || 0;
+    if (num < 1024) return `${num} B`;
+    if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
+    if (num < 1024 * 1024 * 1024) return `${(num / 1024 / 1024).toFixed(1)} MB`;
+    return `${(num / 1024 / 1024 / 1024).toFixed(2)} GB`;
+  }
+
+  function splitPaths(raw) {
+    return String(raw || "")
+      .split(/\r?\n|,/)
+      .map((s) => s.trim().replace(/^"|"$/g, ""))
+      .filter(Boolean);
+  }
+
+  function parseExcludes() {
+    const raw = $("opt-excludes").value || "";
+    return raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  function loadSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("shroud.settings") || "{}");
+      if (typeof saved.backup === "boolean") $("opt-backup").checked = saved.backup;
+      if (typeof saved.randomize === "boolean") $("opt-randomize").checked = saved.randomize;
+      if (typeof saved.removeGps === "boolean") $("opt-remove-gps").checked = saved.removeGps;
+      if (typeof saved.removeDevice === "boolean") $("opt-remove-device").checked = saved.removeDevice;
+      if (typeof saved.excludes === "string") $("opt-excludes").value = saved.excludes;
+      if (typeof saved.autoFolders === "string") $("auto-folders").value = saved.autoFolders;
+      if (saved.autoInterval) $("auto-interval").value = saved.autoInterval;
+    } catch (_) {}
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(
+        "shroud.settings",
+        JSON.stringify({
+          backup: $("opt-backup").checked,
+          randomize: $("opt-randomize").checked,
+          removeGps: $("opt-remove-gps").checked,
+          removeDevice: $("opt-remove-device").checked,
+          excludes: $("opt-excludes").value,
+          autoFolders: $("auto-folders").value,
+          autoInterval: $("auto-interval").value,
+        })
+      );
+    } catch (_) {}
+  }
+
+  function setAutoProtectUi(enabled, note) {
+    state.autoProtectEnabled = !!enabled;
+    const card = $("auto-protect-card");
+    const status = $("auto-status");
+    const button = $("auto-toggle");
+    card.classList.toggle("on", !!enabled);
+    status.textContent = enabled ? "ON" : "OFF";
+    status.className = "tag" + (enabled ? " ok" : "");
+    button.textContent = enabled ? "Turn off Auto Protect" : "Turn on Auto Protect";
+    if (note) $("auto-note").textContent = note;
+  }
+
+  async function toggleAutoProtect() {
+    const button = $("auto-toggle");
+    button.disabled = true;
+    try {
+      if (state.autoProtectEnabled) {
+        await invoke("stop_auto_protect");
+        setAutoProtectUi(false, "Auto Protect is off. New files will no longer be processed automatically.");
+        toast("Auto Protect turned off.");
+        return;
+      }
+      const folders = splitPaths($("auto-folders").value);
+      if (!folders.length) {
+        toast("Enter at least one folder to watch.");
+        return;
+      }
+      const interval = Math.max(2, parseInt($("auto-interval").value, 10) || 30);
+      $("auto-interval").value = String(interval);
+      await invoke("start_auto_protect", {
+        paths: folders,
+        excludes: parseExcludes(),
+        interval,
+        backup: $("opt-backup").checked,
+        randomizeDates: $("opt-randomize").checked,
+        removeGps: $("opt-remove-gps").checked,
+        removeDevice: $("opt-remove-device").checked,
+      });
+      saveSettings();
+      setAutoProtectUi(
+        true,
+        `Auto Protect is on — watching ${folders.length} folder(s) every ${interval}s.`
+      );
+      toast("Auto Protect turned on.");
+    } catch (e) {
+      toast(String(e));
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function wireAutoProtectEvents() {
+    try {
+      const listen = window.__TAURI__?.event?.listen;
+      if (!listen) return;
+      listen("auto-protect", (event) => {
+        const payload = event?.payload || {};
+        if (payload.kind === "report" && payload.report) {
+          const report = payload.report;
+          state.reports.unshift(report);
+          renderRecent();
+          renderVerification();
+          if (report.error) {
+            toast(`Auto Protect: ${report.error}`);
+          } else if (report.changed) {
+            const name = String(report.path).split(/[\\/]/).pop();
+            toast(`Auto Protect: ${name} sanitized`);
+          }
+        } else if (payload.kind === "error") {
+          toast(`Auto Protect: ${payload.message || "error"}`);
+        } else if (payload.kind === "started" && payload.message) {
+          $("auto-note").textContent = payload.message;
+        } else if (payload.kind === "stopped") {
+          if (state.autoProtectEnabled) {
+            setAutoProtectUi(false, "Auto Protect is off.");
+          }
+        }
+      });
+    } catch (_) {}
+  }
+
+  function setTab(name) {
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.tab === name);
+    });
+    document.querySelectorAll(".tab").forEach((section) => {
+      section.classList.toggle("active", section.id === `tab-${name}`);
+    });
+    const titles = {
+      dashboard: ["Dashboard", "Strip container metadata without touching a single pixel."],
+      queue: ["Queue", "Review detected media before writing anything."],
+      verification: ["Verification", "Pixel, stream, hash, and container checks."],
+      settings: ["Settings", "Backup, date handling, and restore."],
+    };
+    const [title, subtitle] = titles[name] || titles.dashboard;
+    $("page-title").textContent = title;
+    $("page-subtitle").textContent = subtitle;
+  }
+
+  function renderQueue() {
+    $("stat-files").textContent = String(state.queue.length);
+    $("queue-count").textContent = String(state.queue.length);
+    const totalBytes = state.queue.reduce((sum, f) => sum + (f.size || 0), 0);
+    $("queue-summary").textContent = state.queue.length
+      ? `${state.queue.length} file(s) · ${formatBytes(totalBytes)}`
+      : "No files queued.";
+    const el = $("queue-list");
+    if (!state.queue.length) {
+      el.className = "list empty";
+      el.textContent = "Scan a file or folder to fill the queue.";
+      return;
+    }
+    el.className = "list";
+    el.innerHTML = state.queue
+      .map(
+        (f) => `<div class="item">
+          <div class="item-main">
+            <span class="item-title">${esc(f.path)}</span>
+            <span class="item-sub">${esc(f.format)} · ${formatBytes(f.size)}</span>
+          </div>
+          <span class="tag">${esc(f.format)}</span>
+        </div>`
+      )
+      .join("");
+    $("sanitize-btn").disabled = false;
+  }
+
+  function renderRecent() {
+    const el = $("recent-list");
+    if (!state.reports.length) {
+      el.className = "list empty";
+      el.textContent = "Nothing scanned yet.";
+      return;
+    }
+    el.className = "list";
+    el.innerHTML = state.reports
+      .slice(0, 8)
+      .map((r) => {
+        const status = r.error ? "FAIL" : r.changed ? "CHANGED" : "CLEAN";
+        const cls = r.error ? "fail" : "ok";
+        const removed = (r.removed || []).length;
+        return `<div class="item">
+          <div class="item-main">
+            <span class="item-title">${esc(r.path)}</span>
+            <span class="item-sub">${r.error ? esc(r.error) : `${removed} metadata item(s) removed`}</span>
+          </div>
+          <span class="tag ${cls}">${status}</span>
+        </div>`;
+      })
+      .join("");
+  }
+
+  function renderVerification() {
+    const el = $("verification-list");
+    const rows = state.reports.filter((r) => r.verification || r.error);
+    if (!rows.length) {
+      el.className = "list empty";
+      el.textContent = "No verification results yet.";
+      return;
+    }
+    el.className = "list";
+    el.innerHTML = rows
+      .slice()
+      .reverse()
+      .map((r) => {
+        if (r.error) {
+          return `<div class="item">
+            <div class="item-main">
+              <span class="item-title">${esc(r.path)}</span>
+              <span class="item-sub">${esc(r.error)}</span>
+            </div>
+            <span class="tag fail">FAIL</span>
+          </div>`;
+        }
+        const v = r.verification;
+        const failed = v.checks.filter((c) => !c.passed).length;
+        const detail = v.checks
+          .map((c) => `${c.passed ? "✓" : "✗"} ${c.name}`)
+          .join(" · ");
+        const warnings = (v.warnings || []).length
+          ? ` · warning: ${v.warnings.join("; ")}`
+          : "";
+        const backup = r.backup_sha256 ? ` · backup ${r.backup_sha256.slice(0, 12)}…` : "";
+        return `<div class="item">
+          <div class="item-main">
+            <span class="item-title">${esc(r.path)}</span>
+            <span class="item-sub">${esc(detail + warnings + backup)}</span>
+          </div>
+          <span class="tag ${failed ? "fail" : "ok"}">${failed ? "FAILED" : "VERIFIED"}</span>
+        </div>`;
+      })
+      .join("");
+  }
+
+  async function doScan() {
+    const paths = splitPaths($("path-input").value);
+    if (!paths.length) {
+      toast("Enter at least one file or folder path.");
+      return;
+    }
+    const btn = $("scan-btn");
+    btn.disabled = true;
+    btn.textContent = "Scanning…";
+    $("scan-note").textContent = "";
+    try {
+      const files = await invoke("scan_paths", {
+        paths,
+        excludes: parseExcludes(),
+      });
+      state.queue = files || [];
+      state.reports = [];
+      renderQueue();
+      renderRecent();
+      renderVerification();
+      $("scan-note").textContent = `Found ${state.queue.length} supported file(s).`;
+      if (state.queue.length) setTab("queue");
+      toast(`Found ${state.queue.length} supported file(s).`);
+    } catch (e) {
+      $("scan-note").textContent = String(e);
+      toast(String(e));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Scan";
+    }
+  }
+
+  async function doSanitize() {
+    if (!state.queue.length) return;
+    const btn = $("sanitize-btn");
+    btn.disabled = true;
+    btn.textContent = "Sanitizing…";
+    $("stat-last").textContent = "working…";
+    try {
+      const reports = await invoke("sanitize_files", {
+        paths: state.queue.map((f) => f.path),
+        backup: $("opt-backup").checked,
+        dryRun: $("opt-dry-run").checked,
+        randomizeDates: $("opt-randomize").checked,
+        removeGps: $("opt-remove-gps").checked,
+        removeDevice: $("opt-remove-device").checked,
+      });
+      state.reports = reports || [];
+      renderRecent();
+      renderVerification();
+      const errors = state.reports.filter((r) => r.error).length;
+      const changed = state.reports.filter((r) => !r.error && r.changed).length;
+      $("stat-last").textContent = errors ? `${errors} failed` : `${changed} sanitized`;
+      if (!errors) $("stat-verified").textContent = "all passed";
+      $("opt-dry-run").checked = false;
+      toast(
+        errors
+          ? `Done: ${changed} sanitized, ${errors} failed.`
+          : `Done: ${changed} file(s) sanitized and verified.`
+      );
+      setTab("verification");
+    } catch (e) {
+      $("stat-last").textContent = "error";
+      toast(String(e));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Sanitize queue";
+    }
+  }
+
+  async function doVerifySingle() {
+    const raw = $("verify-input").value.trim().replace(/^"|"$/g, "");
+    if (!raw) {
+      toast("Enter a file path to verify.");
+      return;
+    }
+    try {
+      const report = await invoke("verify_file", { path: raw });
+      state.reports.unshift({
+        path: report.path,
+        format: report.format,
+        changed: false,
+        removed: [],
+        verification: {
+          passed: true,
+          checks: [{ name: "structural probe", passed: true, detail: "file parsed successfully" }],
+          warnings: [],
+        },
+        backup_sha256: null,
+        error: null,
+      });
+      renderRecent();
+      renderVerification();
+      setTab("verification");
+      toast("File verified.");
+    } catch (e) {
+      toast(String(e));
+    }
+  }
+
+  async function doRestore() {
+    const sha = $("restore-sha").value.trim();
+    if (!sha) {
+      toast("Enter a backup SHA-256.");
+      return;
+    }
+    const to = $("restore-to").value.trim();
+    try {
+      const report = await invoke("restore_backup", {
+        sha256: sha,
+        to: to || null,
+      });
+      $("restore-note").textContent = `Restored ${formatBytes(report.size)} to ${report.restored_to}`;
+      toast("Backup restored.");
+    } catch (e) {
+      $("restore-note").textContent = String(e);
+      toast(String(e));
+    }
+  }
+
+  function wireDragDrop() {
+    try {
+      const webview = window.__TAURI__?.webview?.getCurrentWebview?.();
+      if (!webview?.onDragDropEvent) return;
+      webview.onDragDropEvent((event) => {
+        if (event.payload?.type === "drop") {
+          $("path-input").value = (event.payload.paths || []).join(", ");
+          doScan();
+        }
+      });
+    } catch (_) {}
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => setTab(btn.dataset.tab));
+    });
+    $("scan-btn").addEventListener("click", doScan);
+    $("path-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") doScan();
+    });
+    $("sanitize-btn").addEventListener("click", doSanitize);
+    $("refresh-queue").addEventListener("click", () => {
+      state.reports = [];
+      renderRecent();
+      renderVerification();
+    });
+    $("verify-single-btn").addEventListener("click", doVerifySingle);
+    $("restore-btn").addEventListener("click", doRestore);
+    $("auto-toggle").addEventListener("click", toggleAutoProtect);
+    document
+      .querySelectorAll("#tab-settings input, #auto-folders, #auto-interval")
+      .forEach((input) => {
+        input.addEventListener("change", saveSettings);
+      });
+    loadSettings();
+    setAutoProtectUi(false);
+    renderQueue();
+    renderRecent();
+    renderVerification();
+    wireDragDrop();
+    wireAutoProtectEvents();
+  });
+})();

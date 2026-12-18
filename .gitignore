@@ -1,0 +1,9 @@
+/target/
+**/target/
+Cargo.lock.orig
+*.tmp
+.shroud-*
+target/
+.DS_Store
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/target/

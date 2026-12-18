@@ -1,0 +1,42 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/shroud-common",
+    "crates/shroud-image",
+    "crates/shroud-video",
+    "crates/shroud-metadata",
+    "crates/shroud-integrity",
+    "crates/shroud-scanner",
+    "crates/shroud-store",
+    "crates/shroud-core",
+    "cli",
+    "apps/desktop/src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+sha2 = "0.10"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+clap = { version = "4", features = ["derive"] }
+
+shroud-common = { path = "crates/shroud-common" }
+shroud-image = { path = "crates/shroud-image" }
+shroud-video = { path = "crates/shroud-video" }
+shroud-metadata = { path = "crates/shroud-metadata" }
+shroud-integrity = { path = "crates/shroud-integrity" }
+shroud-scanner = { path = "crates/shroud-scanner" }
+shroud-store = { path = "crates/shroud-store" }
+shroud-core = { path = "crates/shroud-core" }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+strip = true

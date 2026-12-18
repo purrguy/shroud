@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shroud</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="mark">S</div>
+        <div>
+          <strong>shroud</strong>
+          <span>metadata out. pixels intact.</span>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Sections">
+        <button class="nav-item active" data-tab="dashboard" type="button">Dashboard</button>
+        <button class="nav-item" data-tab="queue" type="button">Queue <span id="queue-count" class="pill">0</span></button>
+        <button class="nav-item" data-tab="verification" type="button">Verification</button>
+        <button class="nav-item" data-tab="settings" type="button">Settings</button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <span class="dot"></span>
+        <span>offline · no telemetry</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Dashboard</h1>
+          <p id="page-subtitle">Strip container metadata without touching a single pixel.</p>
+        </div>
+        <div class="badge">v0.1 · local only</div>
+      </header>
+
+      <section id="tab-dashboard" class="tab active">
+        <div class="card dropzone" id="dropzone">
+          <div class="drop-icon">↓</div>
+          <h2>Choose a file or folder</h2>
+          <p>Drop files here, or paste a path below. Supported: JPEG, PNG, WebP, HEIC, MP4, MOV, MKV, WebM.</p>
+          <div class="row">
+            <input id="path-input" type="text" placeholder="/home/you/Pictures or C:\Users\you\Pictures" autocomplete="off" />
+            <button id="scan-btn" class="btn primary" type="button">Scan</button>
+          </div>
+          <p id="scan-note" class="note"></p>
+        </div>
+
+        <div class="card auto-card" id="auto-protect-card">
+          <div class="card-head">
+            <div>
+              <h2>Auto Protect</h2>
+              <p class="muted">Watch folders and sanitize new media automatically. Off by default — turn it on manually.</p>
+            </div>
+            <span id="auto-status" class="tag">OFF</span>
+          </div>
+          <div class="row compact">
+            <input id="auto-folders" type="text" placeholder="Folders to watch, comma separated" autocomplete="off" />
+            <label class="check inline">Every
+              <input id="auto-interval" type="number" min="2" value="30" class="num" />
+              sec
+            </label>
+            <button id="auto-toggle" class="btn ghost" type="button">Turn on Auto Protect</button>
+          </div>
+          <p id="auto-note" class="note">Only new or changed files added after you turn this on are processed automatically.</p>
+        </div>
+
+        <div class="stats">
+          <div class="stat-card">
+            <span>Files in queue</span>
+            <strong id="stat-files">0</strong>
+          </div>
+          <div class="stat-card">
+            <span>Last operation</span>
+            <strong id="stat-last">idle</strong>
+          </div>
+          <div class="stat-card">
+            <span>Last verified</span>
+            <strong id="stat-verified">—</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Recent report</h2>
+            <button id="refresh-queue" class="btn ghost small" type="button">Clear</button>
+          </div>
+          <div id="recent-list" class="list empty">Nothing scanned yet.</div>
+        </div>
+      </section>
+
+      <section id="tab-queue" class="tab">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Queue</h2>
+              <p class="muted" id="queue-summary">No files queued.</p>
+            </div>
+            <div class="actions">
+              <label class="check"><input id="opt-dry-run" type="checkbox" /> Dry run</label>
+              <button id="sanitize-btn" class="btn primary" type="button">Sanitize queue</button>
+            </div>
+          </div>
+          <div id="queue-list" class="list empty">Scan a file or folder to fill the queue.</div>
+        </div>
+      </section>
+
+      <section id="tab-verification" class="tab">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Verification results</h2>
+              <p class="muted">Every write is checked before it replaces the original.</p>
+            </div>
+            <button id="verify-single-btn" class="btn ghost small" type="button">Verify path</button>
+          </div>
+          <div class="row compact">
+            <input id="verify-input" type="text" placeholder="Path to verify" autocomplete="off" />
+          </div>
+          <div id="verification-list" class="list empty">No verification results yet.</div>
+        </div>
+      </section>
+
+      <section id="tab-settings" class="tab">
+        <div class="card">
+          <h2>Sanitize settings</h2>
+          <label class="check block"><input id="opt-backup" type="checkbox" checked /> Keep SHA-256 backup of originals before writing</label>
+          <label class="check block"><input id="opt-randomize" type="checkbox" /> Randomize filesystem dates (logged as fabricated)</label>
+          <label class="check block"><input id="opt-remove-gps" type="checkbox" checked /> Remove GPS/location metadata</label>
+          <label class="check block"><input id="opt-remove-device" type="checkbox" checked /> Remove device/app metadata</label>
+          <label class="field">Exclude patterns (comma separated)
+            <input id="opt-excludes" type="text" placeholder="*.thumb.jpg, .git, node_modules" autocomplete="off" />
+          </label>
+          <p class="note">Sanitize strips all container metadata by default. Files are written to a temp file, verified, then renamed atomically.</p>
+        </div>
+
+        <div class="card">
+          <h2>Restore backup</h2>
+          <div class="row compact">
+            <input id="restore-sha" type="text" placeholder="Original SHA-256" autocomplete="off" />
+            <input id="restore-to" type="text" placeholder="Optional destination path" autocomplete="off" />
+            <button id="restore-btn" class="btn ghost" type="button">Restore</button>
+          </div>
+          <p id="restore-note" class="note"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js" defer></script>
+</body>
+</html>
