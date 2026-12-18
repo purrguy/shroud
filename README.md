@@ -65,7 +65,7 @@ Data directory defaults to `$SHROUD_DATA_DIR`, then `$XDG_DATA_HOME/shroud`, the
 
 ### Platform notes
 
-- **Linux:** core + CLI built/tested here; desktop app (Tauri 2) is being added next.
+- **Linux:** core + CLI + Tauri 2 desktop app tested and built as `.deb` and `.AppImage`.
 - **Windows:** Rust core/CLI are cross-platform; SQLite is bundled so no system dependency. The Windows UX is a CLI watcher that auto-starts and sanitizes configured folders. Build with `cargo build --release -p shroud-cli --no-default-features` if `ffprobe` is not installed, then run e.g. `shroud.exe watch "C:\Users\you\Pictures" "C:\Users\you\Downloads" --backup --interval 30`. For auto-start, run `installers/windows/install-startup.ps1` (registers a per-user `ShroudWatcher` logon task; remove with `Unregister-ScheduledTask -TaskName ShroudWatcher`). `--once` is available for scheduled tasks instead of a resident watcher.
 - **Android:** deferred until desktop + CLI are green; Kotlin app + UniFFI bindings over the same Rust crates. `rusqlite` is bundled for portable builds; `ffmpeg` probing stays behind a feature flag.
 
