@@ -92,15 +92,27 @@
     const card = $("auto-protect-card");
     const status = $("auto-status");
     const button = $("auto-toggle");
+    const settingsStatus = $("settings-auto-status");
+    const settingsToggle = $("settings-auto-toggle");
+    const settingsCard = $("settings-auto-card");
     card.classList.toggle("on", !!enabled);
+    settingsCard.classList.toggle("on", !!enabled);
     status.textContent = enabled ? "ON" : "OFF";
     status.className = "tag" + (enabled ? " ok" : "");
+    settingsStatus.textContent = enabled ? "ON" : "OFF";
+    settingsStatus.className = "tag" + (enabled ? " ok" : "");
+    if (settingsToggle) settingsToggle.checked = !!enabled;
     button.textContent = enabled ? "Turn off Auto Protect" : "Turn on Auto Protect";
-    if (note) $("auto-note").textContent = note;
+    const message = note || (enabled
+      ? "Auto Protect is on. New or changed files in the watched folders are processed automatically."
+      : "Auto Protect is off. It never starts by itself.");
+    $("auto-note").textContent = message;
+    $("settings-auto-note").textContent = message;
   }
 
   async function toggleAutoProtect() {
     const button = $("auto-toggle");
+    const settingsToggle = $("settings-auto-toggle");
     button.disabled = true;
     try {
       if (state.autoProtectEnabled) {
@@ -111,6 +123,7 @@
       }
       const folders = splitPaths($("auto-folders").value);
       if (!folders.length) {
+        setAutoProtectUi(false, "Enter at least one folder to watch, then turn Auto Protect on.");
         toast("Enter at least one folder to watch.");
         return;
       }
@@ -132,6 +145,7 @@
       );
       toast("Auto Protect turned on.");
     } catch (e) {
+      if (settingsToggle) settingsToggle.checked = state.autoProtectEnabled;
       toast(String(e));
     } finally {
       button.disabled = false;
@@ -159,6 +173,7 @@
           toast(`Auto Protect: ${payload.message || "error"}`);
         } else if (payload.kind === "started" && payload.message) {
           $("auto-note").textContent = payload.message;
+          $("settings-auto-note").textContent = payload.message;
         } else if (payload.kind === "stopped") {
           if (state.autoProtectEnabled) {
             setAutoProtectUi(false, "Auto Protect is off.");
@@ -178,6 +193,7 @@
     const titles = {
       dashboard: ["Dashboard", "Strip container metadata without touching a single pixel."],
       queue: ["Queue", "Review detected media before writing anything."],
+      photo: ["Photo Info", "See what metadata a photo hides, before and after Shroud."],
       verification: ["Verification", "Pixel, stream, hash, and container checks."],
       settings: ["Settings", "Backup, date handling, and restore."],
     };
@@ -207,7 +223,10 @@
             <span class="item-title">${esc(f.path)}</span>
             <span class="item-sub">${esc(f.format)} · ${formatBytes(f.size)}</span>
           </div>
-          <span class="tag">${esc(f.format)}</span>
+          <span class="row-tags">
+            <button class="btn ghost small" type="button" data-inspect-path="${esc(f.path)}">Info</button>
+            <span class="tag">${esc(f.format)}</span>
+          </span>
         </div>`
       )
       .join("");
@@ -237,6 +256,109 @@
         </div>`;
       })
       .join("");
+  }
+
+  function renderMetaEntries(el, entries, mode) {
+    if (!entries || !entries.length) {
+      el.className = "list empty";
+      el.textContent = mode === "before"
+        ? "No embedded metadata found."
+        : "Nothing left — clean.";
+      return;
+    }
+    el.className = "list";
+    el.innerHTML = entries
+      .map((entry) => {
+        const hidden = mode === "before" && entry.strippable;
+        const label = hidden
+          ? "HIDDEN BY SHROUD"
+          : entry.strippable
+            ? "PRESERVED (orientation)"
+            : "KEPT";
+        return `<div class="meta-item ${hidden ? "hidden-meta" : "meta-keep"}">
+          <div class="item-main">
+            <span class="item-title">${esc(entry.name)}</span>
+            <span class="item-sub">${esc(entry.detail || entry.kind)} · ${formatBytes(entry.bytes)}</span>
+          </div>
+          <span class="tag ${hidden ? "fail" : "ok"}">${label}</span>
+        </div>`;
+      })
+      .join("");
+  }
+
+  function renderPhotoPreview(preview) {
+    $("photo-result").classList.remove("hidden");
+    $("photo-format").textContent = preview.format;
+    const hiddenCount = (preview.before_metadata || []).filter((e) => e.strippable).length;
+    $("photo-hidden-count").textContent = preview.changed
+      ? `${Math.max(hiddenCount, (preview.removed || []).length)} item(s)`
+      : "0 — clean";
+    const v = preview.verification;
+    const verifyText = v ? (v.passed ? "VERIFIED" : "FAILED") : "preview only";
+    $("photo-verify").textContent = verifyText;
+    $("photo-status").textContent = preview.changed ? "HAS HIDDEN INFO" : "CLEAN";
+    $("photo-status").className = "tag" + (preview.changed ? " fail" : " ok");
+
+    renderMetaEntries($("photo-before"), preview.before_metadata || [], "before");
+    renderMetaEntries($("photo-after"), preview.after_metadata || [], "after");
+
+    const checksEl = $("photo-checks");
+    if (v && (v.checks || []).length) {
+      checksEl.className = "list";
+      checksEl.innerHTML = v.checks
+        .map((check) => `<div class="meta-item meta-keep">
+          <div class="item-main">
+            <span class="item-title">${esc(check.name)}</span>
+            <span class="item-sub">${esc(check.detail)}</span>
+          </div>
+          <span class="tag ${check.passed ? "ok" : "fail"}">${check.passed ? "PASS" : "FAIL"}</span>
+        </div>`)
+        .join("");
+    } else {
+      checksEl.className = "list empty";
+      checksEl.textContent = "Preview only — full stream/packet verification runs when saving a video.";
+    }
+
+    const b = preview.before_probe;
+    const a = preview.after_probe;
+    const parts = [];
+    if (b && a && b.pixel_sha256 && a.pixel_sha256) {
+      parts.push(`pixels match: ${b.pixel_sha256 === a.pixel_sha256 ? "yes" : "NO"} · ${b.pixel_sha256.slice(0, 16)}…`);
+    }
+    if (b && a && b.width != null && a.width != null) {
+      parts.push(`dimensions: ${b.width}×${b.height} → ${a.width}×${a.height}`);
+    }
+    const warnings = (v && v.warnings) || [];
+    if (warnings.length) parts.push(`warnings: ${warnings.join("; ")}`);
+    $("photo-hashes").textContent = parts.join(" · ");
+  }
+
+  async function inspectPhoto(rawPath) {
+    const path = String(rawPath || "").trim().replace(/^"|"$/g, "");
+    if (!path) {
+      toast("Enter a photo path to inspect.");
+      return;
+    }
+    const btn = $("photo-inspect-btn");
+    btn.disabled = true;
+    btn.textContent = "Inspecting…";
+    $("photo-note").textContent = "Reading metadata without modifying the file…";
+    try {
+      const preview = await invoke("inspect_preview", { path });
+      $("photo-note").textContent = preview.changed
+        ? `Found ${preview.removed.length} hidden item(s): ${preview.removed.join(", ")}`
+        : "This file has no hidden container metadata to strip.";
+      renderPhotoPreview(preview);
+    } catch (e) {
+      $("photo-note").textContent = String(e);
+      $("photo-result").classList.add("hidden");
+      $("photo-status").textContent = "ERROR";
+      $("photo-status").className = "tag fail";
+      toast(String(e));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Inspect photo";
+    }
   }
 
   function renderVerification() {
@@ -430,7 +552,22 @@
     });
     $("verify-single-btn").addEventListener("click", doVerifySingle);
     $("restore-btn").addEventListener("click", doRestore);
+    $("photo-inspect-btn").addEventListener("click", () => inspectPhoto($("photo-input").value));
+    $("photo-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") inspectPhoto($("photo-input").value);
+    });
+    $("queue-list").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-inspect-path]");
+      if (!btn) return;
+      $("photo-input").value = btn.dataset.inspectPath || "";
+      setTab("photo");
+      inspectPhoto($("photo-input").value);
+    });
     $("auto-toggle").addEventListener("click", toggleAutoProtect);
+    $("settings-auto-toggle").addEventListener("change", () => {
+      const wanted = $("settings-auto-toggle").checked;
+      if (wanted !== state.autoProtectEnabled) toggleAutoProtect();
+    });
     document
       .querySelectorAll("#tab-settings input, #auto-folders, #auto-interval")
       .forEach((input) => {

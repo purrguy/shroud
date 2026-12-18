@@ -1,9 +1,10 @@
 use serde::Serialize;
-use shroud_common::detect_format_bytes;
+use shroud_common::{MetadataEntry, detect_format_bytes};
 use shroud_core::{
     FileReport, RestoreReport, SanitizeOptions, SingleVerifyReport, process_file,
     restore_backup as core_restore_backup, verify_single_file,
 };
+use shroud_integrity::{Probe, VerificationReport};
 use shroud_scanner::ScannedFile;
 use shroud_store::Store;
 use std::collections::BTreeMap;
@@ -17,6 +18,21 @@ use tauri::{Emitter, Manager};
 #[derive(Default)]
 struct AutoProtectState {
     task: Mutex<Option<(Arc<AtomicBool>, JoinHandle<()>)>>,
+}
+
+#[derive(Debug, Serialize)]
+struct InspectPreview {
+    path: String,
+    format: String,
+    size: u64,
+    changed: bool,
+    removed: Vec<String>,
+    notes: Vec<String>,
+    before_metadata: Vec<MetadataEntry>,
+    after_metadata: Vec<MetadataEntry>,
+    before_probe: Option<Probe>,
+    after_probe: Option<Probe>,
+    verification: Option<VerificationReport>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -103,6 +119,53 @@ fn restore_backup(
     let store = Store::open(&data_dir).map_err(|error| error.to_string())?;
     let destination = to.map(PathBuf::from);
     core_restore_backup(&store, &sha256, destination.as_deref()).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn inspect_preview(path: String) -> Result<InspectPreview, String> {
+    let source = Path::new(&path);
+    let original = std::fs::read(source).map_err(|error| error.to_string())?;
+    let format = detect_format_bytes(&original);
+    if !format.is_known() {
+        return Err(format!("unsupported format: {}", source.display()));
+    }
+    let before_metadata =
+        shroud_metadata::inspect(&original, format).map_err(|error| error.to_string())?;
+    let outcome = shroud_metadata::strip(&original, format).map_err(|error| error.to_string())?;
+    let changed = outcome.bytes != original;
+    let after_metadata =
+        shroud_metadata::inspect(&outcome.bytes, format).map_err(|error| error.to_string())?;
+
+    let mut before_probe = None;
+    let mut after_probe = None;
+    let mut verification = None;
+    if format.is_image() {
+        let before = shroud_integrity::probe_image_bytes(&original, format)
+            .map_err(|error| error.to_string())?;
+        let after = shroud_integrity::probe_image_bytes(&outcome.bytes, format)
+            .map_err(|error| error.to_string())?;
+        verification = Some(
+            shroud_integrity::verify_probes(&before, &after).map_err(|error| error.to_string())?,
+        );
+        before_probe = Some(before);
+        after_probe = Some(after);
+    } else if format.is_video() {
+        before_probe = shroud_integrity::probe_video_file(source, format).ok();
+    }
+
+    Ok(InspectPreview {
+        path,
+        format: format.as_str().to_string(),
+        size: original.len() as u64,
+        changed,
+        removed: outcome.removed,
+        notes: outcome.notes,
+        before_metadata,
+        after_metadata,
+        before_probe,
+        after_probe,
+        verification,
+    })
 }
 
 #[tauri::command]
@@ -296,6 +359,7 @@ pub fn run() {
             verify_file,
             restore_backup,
             detect_path_format,
+            inspect_preview,
             start_auto_protect,
             stop_auto_protect
         ])

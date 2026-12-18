@@ -54,6 +54,17 @@ Exit codes: `0` ok, `1` partial (some files failed), `2` failure, `3` usage erro
 
 Auto Protect is **manual/opt-in** — it never starts by itself. In the desktop app, open Dashboard → **Auto Protect**, enter folder path(s) and an interval, then click **Turn on Auto Protect**. Existing files are skipped when it starts; only newly added or changed media is sanitized automatically (with the selected backup/date settings), and results stream into Recent report / Verification. Click the button again to turn it off.
 
+### Photo Info (before / after)
+
+The desktop app has a **Photo Info** tab that reads a file without modifying it and shows:
+- metadata currently embedded (“Before”, with each strippable item marked **HIDDEN BY SHROUD**),
+- what remains after sanitizing (“After Shroud”, with kept items such as JFIF/ICC/Adobe),
+- a read-only verification preview (pixel hash, dimensions, ICC/orientation, or video preview note).
+
+![Photo Info](docs/photo-info.png)
+
+The Settings tab also has a mirrored **Auto Protect on/off** switch with a clear ON/OFF badge, synced with the Dashboard toggle.
+
 On Windows the same behavior is available through the CLI watcher (`shroud.exe watch ...`), started manually or via the provided opt-in startup script; nothing installs or runs automatically unless you run that script.
 
 Data directory defaults to `$SHROUD_DATA_DIR`, then `$XDG_DATA_HOME/shroud`, then `~/.local/share/shroud`. It holds `shroud.db`, `backups/`, `history.jsonl`, and the default batch state file.

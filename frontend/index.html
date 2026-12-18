@@ -20,6 +20,7 @@
       <nav class="nav" aria-label="Sections">
         <button class="nav-item active" data-tab="dashboard" type="button">Dashboard</button>
         <button class="nav-item" data-tab="queue" type="button">Queue <span id="queue-count" class="pill">0</span></button>
+        <button class="nav-item" data-tab="photo" type="button">Photo Info</button>
         <button class="nav-item" data-tab="verification" type="button">Verification</button>
         <button class="nav-item" data-tab="settings" type="button">Settings</button>
       </nav>
@@ -110,6 +111,65 @@
         </div>
       </section>
 
+      <section id="tab-photo" class="tab">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Photo info — before &amp; after</h2>
+              <p class="muted">Read-only preview: see what a photo hides and what Shroud would leave behind.</p>
+            </div>
+            <span id="photo-status" class="tag">NO FILE</span>
+          </div>
+          <div class="row compact">
+            <input id="photo-input" type="text" placeholder="Path to a photo or video" autocomplete="off" />
+            <button id="photo-inspect-btn" class="btn primary" type="button">Inspect photo</button>
+          </div>
+          <p id="photo-note" class="note">Nothing is modified by inspecting.</p>
+        </div>
+
+        <div id="photo-result" class="hidden">
+          <div class="stats">
+            <div class="stat-card">
+              <span>Format</span>
+              <strong id="photo-format">—</strong>
+            </div>
+            <div class="stat-card">
+              <span>Hidden by Shroud</span>
+              <strong id="photo-hidden-count">0</strong>
+            </div>
+            <div class="stat-card">
+              <span>Pixel / stream check</span>
+              <strong id="photo-verify">—</strong>
+            </div>
+          </div>
+
+          <div class="compare-grid">
+            <div class="card compare-card">
+              <div class="card-head">
+                <h2>Before</h2>
+                <span class="tag fail">AS FOUND</span>
+              </div>
+              <p class="muted small">Metadata currently embedded in this file.</p>
+              <div id="photo-before" class="list"></div>
+            </div>
+            <div class="card compare-card">
+              <div class="card-head">
+                <h2>After Shroud</h2>
+                <span class="tag ok">CLEAN</span>
+              </div>
+              <p class="muted small">What remains after stripping hidden metadata. Pixels stay intact.</p>
+              <div id="photo-after" class="list"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Verification preview</h2>
+            <div id="photo-checks" class="list"></div>
+            <p id="photo-hashes" class="note mono"></p>
+          </div>
+        </div>
+      </section>
+
       <section id="tab-verification" class="tab">
         <div class="card">
           <div class="card-head">
@@ -127,6 +187,21 @@
       </section>
 
       <section id="tab-settings" class="tab">
+        <div class="card" id="settings-auto-card">
+          <div class="card-head">
+            <div>
+              <h2>Auto Protect</h2>
+              <p class="muted">Manual switch — mirrors the Dashboard toggle so you can see whether it is on or off.</p>
+            </div>
+            <span id="settings-auto-status" class="tag">OFF</span>
+          </div>
+          <label class="check block">
+            <input id="settings-auto-toggle" type="checkbox" />
+            Enable Auto Protect (watch folders and sanitize new/changed media automatically)
+          </label>
+          <p id="settings-auto-note" class="note">Auto Protect is off. It never starts by itself.</p>
+        </div>
+
         <div class="card">
           <h2>Sanitize settings</h2>
           <label class="check block"><input id="opt-backup" type="checkbox" checked /> Keep SHA-256 backup of originals before writing</label>
