@@ -6,7 +6,7 @@
 
 Shroud is a local, offline-first metadata sanitizer for photos and videos. It edits container-level metadata without recompressing media, verifies that decoded pixels/streams are unchanged, writes atomically, and never phones home.
 
-Status: **v0.1 — core + CLI working**, Linux desktop shell in progress, Android deferred. Cross-platform Rust core aimed at Linux, Windows, and Android.
+Status: **v0.1 — core + CLI + Linux desktop app working**, Android deferred. Cross-platform Rust core aimed at Linux, Windows, and Android.
 
 ## What it strips
 
